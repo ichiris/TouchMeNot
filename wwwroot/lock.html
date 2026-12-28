@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TouchMeNot</title>
+  <!--
+  用户：正在打开受保护 Windows 应用的用户，想立即通过密码或 Windows Hello（指纹/人脸/PIN）解锁，或取消返回。
+  必须信息（按重要性排序）：
+  1. 被锁定应用的图标与名称。
+  2. 密码输入框 + 解锁按钮 + Windows Hello 验证按钮（若启用）。
+  3. 错误反馈与取消操作。
+  视觉方向：与主界面同步的 9 套配色方案遮罩屏，零多余文字，立即可输入解锁。
+  -->
+  <link rel="stylesheet" href="styles.css?v=102" />
+</head>
+<body class="lock-body">
+  <form class="lock-card" id="lockForm">
+    <div class="lock-target">
+      <div class="lock-target-icon" id="targetIconBox">
+        <svg width="22" height="22" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="lock-target-info">
+        <div class="lock-target-name" id="targetName">TouchMeNot</div>
+        <div class="lock-target-proc mono" id="targetSubtitle"></div>
+      </div>
+    </div>
+
+    <div class="lock-input-group">
+      <div class="lock-input-wrap">
+        <input class="lock-input" id="lockPassword" type="password" data-i18n-placeholder="lock.pwdPlaceholder" placeholder="输入解锁密码" autocomplete="off" />
+        <button class="eye-btn" id="btnToggleVisibility" type="button" data-i18n-title="lock.showPwd" title="显示密码" aria-label="显示密码">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+        </button>
+      </div>
+      <button class="lock-btn-primary" data-i18n="lock.unlock" type="submit">解锁</button>
+    </div>
+
+    <button class="lock-btn-hello hidden" id="btnLockHello" type="button">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 11a2 2 0 0 1 2 2c0 2.5-.5 4.5-1.5 6.5M9.5 13c0 2.2-.4 4-1.2 5.8M7 12.5A5 5 0 0 1 17 12.5c0 2.5-.4 4.8-1.4 7M4.5 12a7.5 7.5 0 0 1 15 0c0 2.3-.3 4.4-1 6.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <span data-i18n="lock.hello">Windows Hello 验证</span>
+    </button>
+
+    <div class="lock-footer">
+      <span class="lock-status" id="lockStatus"></span>
+      <button class="lock-cancel" id="btnCancel" data-i18n="lock.cancel" type="button">取消</button>
+    </div>
+  </form>
+
+  <script src="i18n.js?v=102"></script>
+  <script src="lock.js?v=102"></script>
+</body>
+</html>

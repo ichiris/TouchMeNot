@@ -1,0 +1,9 @@
+bin/
+obj/
+dist/
+Installer/payload.zip
+.nuget/
+.vs/
+*.user
+*.suo
+*.log

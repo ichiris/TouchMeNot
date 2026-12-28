@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TouchMeNot</title>
+  <!--
+  用户：Windows 个人用户，打开 TouchMeNot 时想做 3 件事：
+  1. 查看当前应用锁保护状态，切换总开关或立即重新锁定全部应用。
+  2. 添加、开关或移除需要加锁的多个 Windows 应用。
+  3. 配置配色方案、界面语言、解锁密码、Windows Hello（指纹/人脸/PIN）、自动重新锁定策略、开机自启，以及查看关于信息。
+  必须信息（按重要性排序）：
+  1. 保护状态与已启用受保护应用数量（视觉重心）。
+  2. 受保护应用列表（图标、名称、进程名、锁定状态、开关、移除）与添加入口。
+  3. 外观与语言（10 套配色方案与 4 种语言）、安全设置（密码、Windows Hello、重新锁定规则、开机自启）与关于（项目地址 github.com/ichiris/TouchMeNot、开发者 ichiris）。
+  视觉方向：默认 Light 采用冷峻硬件安全面板（浅冷灰底 #F4F5F6 + 纯白控制面 + 1px 钢线边框 + 深石墨炭黑主操作色），并支持 Dark、Catppuccin 四款、Citrus Light / Dark、Tokyo Night、Rosé Pine 共 10 套配色方案，保持一致的克制排版与 ≥4.5:1 对比度。
+  -->
+  <link rel="stylesheet" href="styles.css?v=102" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-left">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+              <path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/>
+            </svg>
+          </span>
+          <span>TouchMeNot</span>
+        </div>
+
+        <nav class="nav-tabs hidden" id="mainNav">
+          <button class="nav-tab active" data-tab="apps" data-i18n="nav.apps" type="button">应用锁</button>
+          <button class="nav-tab" data-tab="settings" data-i18n="nav.settings" type="button">设置</button>
+        </nav>
+      </div>
+
+      <div class="drag-spacer" id="dragRegion"></div>
+
+      <div class="window-controls">
+        <button class="win-btn" id="btnWinMin" type="button" data-i18n-title="win.minimize" title="最小化" aria-label="最小化">
+          <svg width="11" height="11" viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" stroke-width="1.3"/></svg>
+        </button>
+        <button class="win-btn" id="btnWinMax" type="button" data-i18n-title="win.maximize" title="最大化" aria-label="最大化">
+          <svg width="11" height="11" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+        </button>
+        <button class="win-btn close" id="btnWinClose" type="button" data-i18n-title="win.closeTray" title="隐藏到托盘" aria-label="隐藏到托盘">
+          <svg width="11" height="11" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- First-run Password Setup -->
+    <section class="gate-view hidden" id="setupView">
+      <form class="gate-card" id="setupForm">
+        <div class="gate-header">
+          <h1 class="gate-title" data-i18n="setup.title">设置解锁密码</h1>
+          <select class="select-input" id="setupLangSelect" aria-label="Language">
+            <option value="zh-CN">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+            <option value="en">English</option>
+            <option value="ja">日本語</option>
+          </select>
+        </div>
+
+        <div class="form-stack">
+          <input class="text-input" id="setupPassword" type="password" data-i18n-placeholder="setup.pwdPlaceholder" placeholder="输入密码（至少 4 位）" autocomplete="new-password" required />
+          <input class="text-input" id="setupConfirm" type="password" data-i18n-placeholder="setup.confirmPlaceholder" placeholder="确认密码" autocomplete="new-password" required />
+
+          <label class="check-row hidden" id="setupHelloRow">
+            <span data-i18n="setup.enableHello">同时启用 Windows Hello</span>
+            <span class="switch">
+              <input type="checkbox" id="setupHelloToggle" checked />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+        </div>
+
+        <div class="error-msg" id="setupError"></div>
+
+        <button class="btn btn-primary" data-i18n="setup.submit" type="submit">保存并进入</button>
+      </form>
+    </section>
+
+    <!-- Self-Unlock Gate -->
+    <section class="gate-view hidden" id="authView">
+      <form class="gate-card" id="authForm">
+        <div class="gate-header">
+          <h1 class="gate-title" data-i18n="auth.title">验证身份</h1>
+        </div>
+
+        <div class="form-stack">
+          <input class="text-input" id="authPassword" type="password" data-i18n-placeholder="auth.pwdPlaceholder" placeholder="输入解锁密码" autocomplete="current-password" />
+          <button class="btn btn-primary" data-i18n="auth.unlock" type="submit">解锁</button>
+          <button class="btn btn-secondary hidden" id="btnAuthHello" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 11a2 2 0 0 1 2 2c0 2.5-.5 4.5-1.5 6.5M9.5 13c0 2.2-.4 4-1.2 5.8M7 12.5A5 5 0 0 1 17 12.5c0 2.5-.4 4.8-1.4 7M4.5 12a7.5 7.5 0 0 1 15 0c0 2.3-.3 4.4-1 6.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span data-i18n="auth.hello">Windows Hello 验证</span>
+          </button>
+        </div>
+
+        <div class="error-msg" id="authError"></div>
+      </form>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="main-content hidden" id="workspaceView">
+      <!-- Apps Tab -->
+      <div class="view-container" id="tabApps">
+        <section class="status-strip">
+          <div class="status-metric">
+            <div class="metric-number tabular" id="metricEnabledCount">0</div>
+            <div class="metric-meta">
+              <div class="metric-label" id="metricLabel">个受保护应用</div>
+              <div class="status-badges">
+                <span class="badge badge-ok" id="protectionBadge">
+                  <span class="badge-dot"></span>
+                  <span id="protectionBadgeText">保护中</span>
+                </span>
+                <span class="badge badge-neutral tabular hidden" id="unlockedCountBadge"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="status-actions">
+            <label class="master-switch-wrap">
+              <span data-i18n="apps.masterSwitch">总开关</span>
+              <span class="switch">
+                <input type="checkbox" id="toggleProtection" />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+            <button class="btn btn-secondary" id="btnRelockAll" data-i18n="apps.relockAll" type="button">全部锁定</button>
+            <button class="btn btn-primary" id="btnOpenAdd" type="button">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <span data-i18n="apps.add">添加应用</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="app-list" id="lockedAppsList"></div>
+          <div class="empty-state hidden" id="emptyAppsState">
+            <span data-i18n="apps.empty">未添加受保护应用</span>
+            <button class="btn btn-primary" id="btnEmptyAdd" data-i18n="apps.add" type="button">添加应用</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Settings Tab -->
+      <div class="view-container hidden" id="tabSettings">
+        <section class="settings-group">
+          <h2 class="group-title" data-i18n="settings.groupAppearance">外观与语言</h2>
+          <div class="panel">
+            <div class="setting-row setting-row-block">
+              <span class="setting-label" data-i18n="settings.theme">配色方案</span>
+              <div class="theme-grid" id="themeGrid"></div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.language">语言</span>
+              <div class="setting-control">
+                <select class="select-input" id="selectLanguage">
+                  <option value="zh-CN">简体中文</option>
+                  <option value="zh-TW">繁體中文</option>
+                  <option value="en">English</option>
+                  <option value="ja">日本語</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h2 class="group-title" data-i18n="settings.groupAuth">解锁方式</h2>
+          <div class="panel">
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.password">解锁密码</span>
+              <div class="setting-control">
+                <span class="badge badge-ok" data-i18n="settings.passwordSet">已设置</span>
+                <button class="btn btn-secondary btn-sm" id="btnOpenChangePwd" data-i18n="settings.changePwd" type="button">修改密码</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.hello">Windows Hello</span>
+              <div class="setting-control">
+                <span class="badge badge-neutral" id="helloStatusBadge">检测中</span>
+                <label class="switch">
+                  <input type="checkbox" id="toggleWindowsHello" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setting-row hidden" id="rowAutoHello">
+              <span class="setting-label" data-i18n="settings.autoHello">锁定时自动唤起 Windows Hello</span>
+              <div class="setting-control">
+                <label class="switch">
+                  <input type="checkbox" id="toggleAutoHello" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h2 class="group-title" data-i18n="settings.groupRelock">重新锁定</h2>
+          <div class="panel">
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.unlockAllTogether">解锁一个应用后同时解锁全部</span>
+              <div class="setting-control">
+                <label class="switch">
+                  <input type="checkbox" id="toggleUnlockAllTogether" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.autoRelock">自动重新锁定</span>
+              <div class="setting-control">
+                <select class="select-input" id="selectRelockPolicy">
+                  <option value="on_close" data-i18n="settings.policyOnClose">关闭应用后</option>
+                  <option value="immediate" data-i18n="settings.policyImmediate">离开后立即</option>
+                  <option value="1m" data-i18n="settings.policy1m">离开 1 分钟</option>
+                  <option value="5m" data-i18n="settings.policy5m">离开 5 分钟</option>
+                  <option value="15m" data-i18n="settings.policy15m">离开 15 分钟</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.relockSession">系统锁屏时重新锁定全部</span>
+              <div class="setting-control">
+                <label class="switch">
+                  <input type="checkbox" id="toggleRelockSession" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h2 class="group-title" data-i18n="settings.groupSystem">系统</h2>
+          <div class="panel">
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.startup">开机自动启动</span>
+              <div class="setting-control">
+                <label class="switch">
+                  <input type="checkbox" id="toggleStartup" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.protectSelf">打开 TouchMeNot 时验证身份</span>
+              <div class="setting-control">
+                <label class="switch">
+                  <input type="checkbox" id="toggleProtectSelf" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <h2 class="group-title" data-i18n="settings.groupAbout">关于</h2>
+          <div class="panel">
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.version">版本</span>
+              <span class="mono" id="aboutVersion">TouchMeNot v1.0.0</span>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.developer">开发者</span>
+              <span id="aboutDeveloper">ichiris</span>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.repository">项目地址</span>
+              <button class="link-btn" id="btnProjectUrl" type="button">github.com/ichiris/TouchMeNot</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="error-msg" id="settingsError"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add Apps Modal -->
+  <div class="modal-backdrop hidden" id="addModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title" data-i18n="picker.title">添加应用</span>
+        <button class="btn btn-ghost btn-sm" id="btnCloseAddModal" data-i18n="picker.close" type="button">关闭</button>
+      </div>
+
+      <div class="modal-toolbar">
+        <div class="segmented">
+          <button class="seg-btn active" data-scope="running" data-i18n="picker.running" type="button">正在运行</button>
+          <button class="seg-btn" data-scope="installed" data-i18n="picker.installed" type="button">已安装</button>
+        </div>
+        <input class="text-input" id="pickerSearch" type="text" data-i18n-placeholder="picker.searchPlaceholder" placeholder="搜索应用名称或进程" />
+        <button class="btn btn-secondary" id="btnBrowseExe" data-i18n="picker.browse" type="button">浏览 .exe</button>
+      </div>
+
+      <div class="modal-body" id="pickerList"></div>
+
+      <div class="modal-footer">
+        <span class="tabular" id="pickerSelectedCount">已选 0 项</span>
+        <div class="footer-actions">
+          <button class="btn btn-secondary" id="btnCancelAddModal" data-i18n="picker.cancel" type="button">取消</button>
+          <button class="btn btn-primary" id="btnConfirmAdd" data-i18n="picker.confirm" type="button" disabled>添加</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div class="modal-backdrop hidden" id="pwdModal">
+    <form class="modal-card compact" id="pwdForm">
+      <div class="modal-header">
+        <span class="modal-title" data-i18n="pwd.title">修改密码</span>
+        <button class="btn btn-ghost btn-sm" id="btnClosePwdModal" data-i18n="picker.close" type="button">关闭</button>
+      </div>
+
+      <div class="modal-body padded form-stack">
+        <input class="text-input" id="pwdCurrent" type="password" data-i18n-placeholder="pwd.currentPlaceholder" placeholder="当前密码" autocomplete="current-password" required />
+        <input class="text-input" id="pwdNext" type="password" data-i18n-placeholder="pwd.nextPlaceholder" placeholder="新密码（至少 4 位）" autocomplete="new-password" required />
+        <input class="text-input" id="pwdConfirm" type="password" data-i18n-placeholder="pwd.confirmPlaceholder" placeholder="确认新密码" autocomplete="new-password" required />
+        <div class="error-msg" id="pwdError"></div>
+      </div>
+
+      <div class="modal-footer">
+        <span></span>
+        <div class="footer-actions">
+          <button class="btn btn-secondary" id="btnCancelPwdModal" data-i18n="picker.cancel" type="button">取消</button>
+          <button class="btn btn-primary" data-i18n="pwd.save" type="submit">保存</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <script src="i18n.js?v=102"></script>
+  <script src="app.js?v=102"></script>
+</body>
+</html>
