@@ -21,12 +21,14 @@ public partial class LockWindow : Window
 
     private readonly ConfigService _configService;
     private readonly WindowsHelloService _windowsHelloService;
+    private readonly PhoneUnlockService _phoneUnlockService;
     private readonly AppLockMonitorService _monitorService;
     private readonly CoreWebView2Environment _environment;
 
     private bool _initialized;
     private bool _forceClosing;
     private bool _helloInProgress;
+    private CancellationTokenSource? _phoneCts;
 
     private string _mode = "app"; // "app" or "quit"
     private LockPromptRequest? _currentRequest;
@@ -35,6 +37,7 @@ public partial class LockWindow : Window
     public LockWindow(
         ConfigService configService,
         WindowsHelloService windowsHelloService,
+        PhoneUnlockService phoneUnlockService,
         AppLockMonitorService monitorService,
         CoreWebView2Environment environment)
     {
@@ -42,6 +45,7 @@ public partial class LockWindow : Window
 
         _configService = configService;
         _windowsHelloService = windowsHelloService;
+        _phoneUnlockService = phoneUnlockService;
         _monitorService = monitorService;
         _environment = environment;
 
@@ -120,7 +124,7 @@ public partial class LockWindow : Window
 
         core.NavigationCompleted += OnNavCompleted;
         core.WebMessageReceived += OnWebMessageReceived;
-        core.Navigate($"https://{VirtualHostName}/lock.html?v=102");
+        core.Navigate($"https://{VirtualHostName}/lock.html?v=103");
 
         await tcs.Task;
         Hide();
@@ -172,6 +176,9 @@ public partial class LockWindow : Window
 
     private async Task ShowPromptCoreAsync(string title, string subtitle, string? iconDataUrl, IntPtr targetHwnd)
     {
+        // An answer to the previous prompt must never unlock this one.
+        CancelPhoneVerification();
+
         if (!_initialized)
         {
             await InitializeAsync();
@@ -197,7 +204,8 @@ public partial class LockWindow : Window
             subtitle,
             iconDataUrl,
             helloEnabled,
-            autoPromptHello = helloEnabled && cfg.AutoPromptWindowsHello
+            autoPromptHello = helloEnabled && cfg.AutoPromptWindowsHello,
+            phoneEnabled = cfg.PhoneUnlockEnabled && _phoneUnlockService.IsAvailable()
         };
 
         WebView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(payload, JsonOptions));
@@ -299,6 +307,10 @@ public partial class LockWindow : Window
                     await TriggerWindowsHelloAsync();
                     return;
 
+                case "verifyPhone":
+                    await TriggerPhoneUnlockAsync();
+                    return;
+
                 case "cancel":
                     CancelPrompt();
                     return;
@@ -357,8 +369,54 @@ public partial class LockWindow : Window
         }
     }
 
+    private async Task TriggerPhoneUnlockAsync()
+    {
+        var cfg = _configService.GetSnapshot();
+        if (_phoneCts is not null || !IsVisible || !cfg.PhoneUnlockEnabled)
+        {
+            return;
+        }
+
+        var lang = Localizer.NormalizeLanguage(cfg.Language);
+        var promptText = _mode == "quit"
+            ? Localizer.Get(lang, "phone.prompt.quit")
+            : Localizer.Format(lang, "phone.prompt.unlockApp", _currentRequest?.App.Name ?? Localizer.Get(lang, "lock.defaultAppName"));
+
+        using var cts = new CancellationTokenSource();
+        _phoneCts = cts;
+        PostStatus("phone_busy", Localizer.Get(lang, "phone.waiting"));
+
+        var result = await _phoneUnlockService.VerifyAsync(promptText, lang, cts.Token);
+
+        // Canceled, unlocked another way, or replaced by another prompt in the meantime.
+        if (_phoneCts != cts)
+        {
+            return;
+        }
+
+        _phoneCts = null;
+        if (result.Success)
+        {
+            CompleteUnlock();
+        }
+        else
+        {
+            PostStatus("error", result.Message);
+            Activate();
+            WebView.Focus();
+        }
+    }
+
+    private void CancelPhoneVerification()
+    {
+        var cts = _phoneCts;
+        _phoneCts = null;
+        cts?.Cancel();
+    }
+
     private void CompleteUnlock()
     {
+        CancelPhoneVerification();
         var mode = _mode;
         var req = _currentRequest;
         var quitCb = _quitCallback;
@@ -390,6 +448,7 @@ public partial class LockWindow : Window
 
     private void CancelPrompt()
     {
+        CancelPhoneVerification();
         var req = _currentRequest;
         _currentRequest = null;
         _quitCallback = null;

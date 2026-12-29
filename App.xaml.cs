@@ -20,6 +20,7 @@ public partial class App : System.Windows.Application
 
     private ConfigService _configService = null!;
     private WindowsHelloService _windowsHelloService = null!;
+    private PhoneUnlockService _phoneUnlockService = null!;
     private AppDiscoveryService _discoveryService = null!;
     private StartupService _startupService = null!;
     private AppLockMonitorService _monitorService = null!;
@@ -59,6 +60,7 @@ public partial class App : System.Windows.Application
 
         _configService = new ConfigService();
         _windowsHelloService = new WindowsHelloService();
+        _phoneUnlockService = new PhoneUnlockService();
         _discoveryService = new AppDiscoveryService();
         _startupService = new StartupService();
         _monitorService = new AppLockMonitorService(_configService, Dispatcher);
@@ -78,6 +80,7 @@ public partial class App : System.Windows.Application
         _mainWindow = new MainWindow(
             _configService,
             _windowsHelloService,
+            _phoneUnlockService,
             _discoveryService,
             _startupService,
             _monitorService,
@@ -86,6 +89,7 @@ public partial class App : System.Windows.Application
         _lockWindow = new LockWindow(
             _configService,
             _windowsHelloService,
+            _phoneUnlockService,
             _monitorService,
             _webViewEnvironment);
 
