@@ -9,6 +9,7 @@ public sealed class AppConfig
     public bool ProtectionEnabled { get; set; } = true;
     public bool WindowsHelloEnabled { get; set; } = false;
     public bool AutoPromptWindowsHello { get; set; } = true;
+    public bool PhoneUnlockEnabled { get; set; } = false;
 
     /// <summary>
     /// One of: "on_close", "immediate", "1m", "5m", "15m"

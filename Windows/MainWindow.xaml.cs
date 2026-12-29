@@ -24,6 +24,7 @@ public partial class MainWindow : Window
 
     private readonly ConfigService _configService;
     private readonly WindowsHelloService _windowsHelloService;
+    private readonly PhoneUnlockService _phoneUnlockService;
     private readonly AppDiscoveryService _discoveryService;
     private readonly StartupService _startupService;
     private readonly AppLockMonitorService _monitorService;
@@ -38,6 +39,7 @@ public partial class MainWindow : Window
     public MainWindow(
         ConfigService configService,
         WindowsHelloService windowsHelloService,
+        PhoneUnlockService phoneUnlockService,
         AppDiscoveryService discoveryService,
         StartupService startupService,
         AppLockMonitorService monitorService,
@@ -47,6 +49,7 @@ public partial class MainWindow : Window
 
         _configService = configService;
         _windowsHelloService = windowsHelloService;
+        _phoneUnlockService = phoneUnlockService;
         _discoveryService = discoveryService;
         _startupService = startupService;
         _monitorService = monitorService;
@@ -116,7 +119,7 @@ public partial class MainWindow : Window
 
         core.WebMessageReceived += OnWebMessageReceived;
         core.NavigationCompleted += async (_, _) => await PushFullStateAsync();
-        core.Navigate($"https://{VirtualHostName}/index.html?v=102");
+        core.Navigate($"https://{VirtualHostName}/index.html?v=103");
     }
 
     public async void Reveal()
@@ -226,6 +229,9 @@ public partial class MainWindow : Window
                     return;
                 case "unlockSelfHello":
                     await HandleUnlockSelfHelloAsync(requestId);
+                    return;
+                case "unlockSelfPhone":
+                    await HandleUnlockSelfPhoneAsync(requestId);
                     return;
                 case "changePassword":
                     await HandleChangePasswordAsync(root, requestId);
@@ -398,6 +404,30 @@ public partial class MainWindow : Window
         var hwnd = new WindowInteropHelper(this).Handle;
         var result = await _windowsHelloService.VerifyAsync(hwnd, Localizer.Get(lang, "hello.prompt.openSelf"), lang);
         if (result.Success)
+        {
+            _selfUnlocked = true;
+            await RespondAsync(requestId, await BuildStatePayloadAsync());
+        }
+        else
+        {
+            await RespondAsync(requestId, new { ok = false, error = result.Message, code = result.Code });
+        }
+    }
+
+    private async Task HandleUnlockSelfPhoneAsync(string? requestId)
+    {
+        var cfg = _configService.GetSnapshot();
+        var lang = Localizer.NormalizeLanguage(cfg.Language);
+        if (!cfg.PhoneUnlockEnabled)
+        {
+            await RespondAsync(requestId, new { ok = false, error = Localizer.Get(lang, "phone.notEnabled") });
+            return;
+        }
+
+        var result = await _phoneUnlockService.VerifyAsync(Localizer.Get(lang, "phone.prompt.openSelf"), lang);
+
+        // The window may have been closed while the phone was asked; it must stay locked then.
+        if (result.Success && IsVisible)
         {
             _selfUnlocked = true;
             await RespondAsync(requestId, await BuildStatePayloadAsync());
@@ -592,6 +622,23 @@ public partial class MainWindow : Window
             _configService.Update(c => c.AutoPromptWindowsHello = autoHelloProp.GetBoolean());
         }
 
+        if (root.TryGetProperty("phoneUnlockEnabled", out var phoneProp))
+        {
+            var wantPhone = phoneProp.GetBoolean();
+            if (wantPhone)
+            {
+                // Require a live phone check when turning it on
+                var verified = await _phoneUnlockService.VerifyAsync(Localizer.Get(lang, "phone.prompt.enable"), lang);
+                if (!verified.Success)
+                {
+                    await RespondAsync(requestId, new { ok = false, error = verified.Message });
+                    return;
+                }
+            }
+
+            _configService.Update(c => c.PhoneUnlockEnabled = wantPhone);
+        }
+
         if (root.TryGetProperty("relockPolicy", out var policyProp))
         {
             var val = policyProp.GetString() ?? "on_close";
@@ -634,6 +681,7 @@ public partial class MainWindow : Window
         var theme = Localizer.NormalizeTheme(cfg.Theme);
         var language = Localizer.NormalizeLanguage(cfg.Language);
         var hello = await _windowsHelloService.GetAvailabilityAsync(language);
+        var phoneAvailable = _phoneUnlockService.IsAvailable();
         var hasPassword = _configService.HasPassword;
         var requiresAuth = hasPassword && cfg.ProtectSelf && !_selfUnlocked;
 
@@ -667,6 +715,12 @@ public partial class MainWindow : Window
                 label = hello.Label,
                 enabled = cfg.WindowsHelloEnabled && hello.IsAvailable,
                 autoPrompt = cfg.AutoPromptWindowsHello
+            },
+            phoneUnlock = new
+            {
+                available = phoneAvailable,
+                label = Localizer.Get(language, phoneAvailable ? "phone.status.available" : "phone.status.unavailable"),
+                enabled = cfg.PhoneUnlockEnabled
             },
             settings = new
             {

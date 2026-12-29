@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>私人收藏夹</title>
+  <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+  <main id="lockedView" class="center" hidden>
+    <img src="icons/128.png" width="56" height="56" alt="" />
+    <h1>私人收藏夹已锁定</h1>
+    <p id="lockedMsg" role="status"></p>
+    <button id="unlockBtn" class="primary">用手机解锁</button>
+  </main>
+
+  <div id="mainView" hidden>
+    <header>
+      <input id="search" type="search" placeholder="搜索标题、网址或文件夹" aria-label="搜索" />
+      <div class="bar">
+        <button id="addBtn" class="primary">收藏当前页</button>
+        <span id="remaining"></span>
+        <button id="settingsBtn">设置</button>
+        <button id="lockBtn">锁定</button>
+      </div>
+    </header>
+    <div id="list"></div>
+  </div>
+
+  <div id="toast" role="status" hidden><span></span><button></button></div>
+
+  <dialog id="editDialog">
+    <form method="dialog">
+      <h2>编辑收藏</h2>
+      <label>标题<input id="editTitle" required maxlength="500" /></label>
+      <label>网址<input id="editUrl" required /></label>
+      <label>文件夹<input id="editFolder" list="folders" placeholder="不填则不归类；子文件夹用 / 分隔" /></label>
+      <datalist id="folders"></datalist>
+      <p class="error" role="alert"></p>
+      <div class="actions"><button type="button" data-close>取消</button><button class="primary">保存</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog">
+    <form method="dialog">
+      <h2>设置</h2>
+      <label>解锁一次可以用
+        <select id="minutes">
+          <option value="5">5 分钟</option>
+          <option value="15">15 分钟</option>
+          <option value="30">30 分钟</option>
+          <option value="60">1 小时</option>
+          <option value="240">4 小时</option>
+          <option value="0">直到锁屏或关闭浏览器</option>
+          <option value="custom">自定义…</option>
+        </select>
+      </label>
+      <label id="customRow" hidden>分钟数（1 到 1440）<input id="customMinutes" type="number" min="1" max="1440" step="1" /></label>
+      <p class="hint">从解锁时算起。不管选哪一项，Windows 锁屏或关闭浏览器后都会立即锁定。</p>
+      <p class="error" role="alert"></p>
+      <div class="actions"><button type="button" data-close>取消</button><button class="primary">保存</button></div>
+      <hr />
+      <div class="links">
+        <button type="button" id="importBtn">从 Edge 收藏夹移入…</button>
+        <button type="button" id="trashBtn">回收站</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="importDialog">
+    <h2>从 Edge 收藏夹移入</h2>
+    <div id="importPick">
+      <label>要移入的文件夹<select id="importSource"></select></label>
+      <p class="hint">先加密保存一份并核对，再由你决定是否删除 Edge 里的原件。</p>
+    </div>
+    <p id="importResult" role="status"></p>
+    <p class="error" role="alert"></p>
+    <div class="actions">
+      <button type="button" data-close>关闭</button>
+      <button type="button" id="importRun" class="primary">开始移入</button>
+      <button type="button" id="importDelete" class="danger" hidden></button>
+    </div>
+  </dialog>
+
+  <dialog id="trashDialog">
+    <h2>回收站</h2>
+    <p class="hint">删除的收藏保留 30 天。</p>
+    <div id="trashList"></div>
+    <p class="error" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="emptyTrash" class="danger">清空回收站</button>
+      <button type="button" data-close>关闭</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

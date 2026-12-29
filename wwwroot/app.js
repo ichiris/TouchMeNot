@@ -146,6 +146,8 @@
     if (showAuth) {
       const helloEnabled = Boolean(state.windowsHello?.enabled);
       $("btnAuthHello").classList.toggle("hidden", !helloEnabled);
+      const phone = state.phoneUnlock || {};
+      $("btnAuthPhone").classList.toggle("hidden", !(phone.enabled && phone.available));
       $("authPassword").value = "";
       $("authError").textContent = "";
       setTimeout(() => $("authPassword").focus(), 40);
@@ -307,6 +309,15 @@
     $("rowAutoHello").classList.toggle("hidden", !hello.enabled);
     $("toggleAutoHello").checked = Boolean(hello.autoPrompt);
 
+    const phone = state.phoneUnlock || {};
+    const phoneBadge = $("phoneStatusBadge");
+    phoneBadge.textContent = phone.label || "";
+    phoneBadge.className = `badge ${phone.available ? "badge-ok" : "badge-neutral"}`;
+    const phoneToggle = $("togglePhoneUnlock");
+    phoneToggle.checked = Boolean(phone.enabled);
+    // Can always be turned off, even when the service is gone.
+    phoneToggle.disabled = !phone.available && !phone.enabled;
+
     $("toggleUnlockAllTogether").checked = state.settings?.unlockAllTogether !== false;
     $("selectRelockPolicy").value = state.settings?.relockPolicy || "on_close";
     $("toggleRelockSession").checked = Boolean(state.settings?.relockOnSessionLock);
@@ -380,6 +391,18 @@
 
   $("btnAuthHello").addEventListener("click", triggerSelfHello);
 
+  $("btnAuthPhone").addEventListener("click", async () => {
+    $("authError").textContent = "";
+    $("btnAuthPhone").disabled = true;
+    const res = await invoke("unlockSelfPhone");
+    $("btnAuthPhone").disabled = false;
+    if (res?.ok) {
+      applyState(res);
+    } else {
+      $("authError").textContent = res?.error || tr("auth.errFailed");
+    }
+  });
+
   // Main actions
   $("toggleProtection").addEventListener("change", async (e) => {
     const res = await invoke("setProtectionEnabled", { enabled: e.target.checked });
@@ -408,6 +431,20 @@
     $("settingsError").textContent = "";
     const want = e.target.checked;
     const res = await invoke("updateSettings", { windowsHelloEnabled: want });
+    if (res?.ok) {
+      applyState(res);
+    } else {
+      e.target.checked = !want;
+      $("settingsError").textContent = res?.error || tr("settings.errAction");
+    }
+  });
+
+  $("togglePhoneUnlock").addEventListener("change", async (e) => {
+    $("settingsError").textContent = "";
+    const want = e.target.checked;
+    e.target.disabled = true;
+    const res = await invoke("updateSettings", { phoneUnlockEnabled: want });
+    e.target.disabled = false;
     if (res?.ok) {
       applyState(res);
     } else {

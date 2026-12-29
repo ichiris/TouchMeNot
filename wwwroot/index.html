@@ -15,7 +15,7 @@
   3. 外观与语言（10 套配色方案与 4 种语言）、安全设置（密码、Windows Hello、重新锁定规则、开机自启）与关于（项目地址 github.com/ichiris/TouchMeNot、开发者 ichiris）。
   视觉方向：默认 Light 采用冷峻硬件安全面板（浅冷灰底 #F4F5F6 + 纯白控制面 + 1px 钢线边框 + 深石墨炭黑主操作色），并支持 Dark、Catppuccin 四款、Citrus Light / Dark、Tokyo Night、Rosé Pine 共 10 套配色方案，保持一致的克制排版与 ≥4.5:1 对比度。
   -->
-  <link rel="stylesheet" href="styles.css?v=102" />
+  <link rel="stylesheet" href="styles.css?v=103" />
 </head>
 <body>
   <div class="app-shell">
@@ -99,6 +99,13 @@
               <path d="M12 11a2 2 0 0 1 2 2c0 2.5-.5 4.5-1.5 6.5M9.5 13c0 2.2-.4 4-1.2 5.8M7 12.5A5 5 0 0 1 17 12.5c0 2.5-.4 4.8-1.4 7M4.5 12a7.5 7.5 0 0 1 15 0c0 2.3-.3 4.4-1 6.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
             <span data-i18n="auth.hello">Windows Hello 验证</span>
+          </button>
+          <button class="btn btn-secondary hidden" id="btnAuthPhone" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span data-i18n="auth.phone">手机解锁</span>
           </button>
         </div>
 
@@ -203,6 +210,17 @@
               <div class="setting-control">
                 <label class="switch">
                   <input type="checkbox" id="toggleAutoHello" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.phone">手机解锁（HelloBridge）</span>
+              <div class="setting-control">
+                <span class="badge badge-neutral" id="phoneStatusBadge"></span>
+                <label class="switch">
+                  <input type="checkbox" id="togglePhoneUnlock" />
                   <span class="switch-track"></span>
                 </label>
               </div>
@@ -350,7 +368,7 @@
     </form>
   </div>
 
-  <script src="i18n.js?v=102"></script>
-  <script src="app.js?v=102"></script>
+  <script src="i18n.js?v=103"></script>
+  <script src="app.js?v=103"></script>
 </body>
 </html>

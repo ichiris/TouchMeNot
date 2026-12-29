@@ -1,0 +1,66 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f8fafc, #1b1c1f);
+  --card: light-dark(#fff, #26282c);
+  --hover: light-dark(#eef2f7, #303338);
+  --line: light-dark(#e2e8f0, #3a3d43);
+  --text: light-dark(#0f172a, #eceef1);
+  --muted: light-dark(#5b6778, #a3a9b3);
+  --accent: #2563eb;
+  --danger: light-dark(#be123c, #fb7185);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif; }
+h1 { font-size: 17px; margin: 14px 0 4px; }
+h2 { font-size: 15px; margin: 0 0 12px; }
+button, input, select { font: inherit; color: inherit; }
+button { padding: 5px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); cursor: pointer; white-space: nowrap; }
+button:hover { background: var(--hover); }
+button:disabled { opacity: .55; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { background: #1d4ed8; }
+button.danger { color: var(--danger); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input, select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+
+.center { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+.center p { color: var(--muted); margin: 0 0 18px; max-width: 280px; }
+
+header { position: sticky; top: 0; z-index: 1; padding: 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+#remaining { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+#list { padding: 6px 6px 60px; }
+.empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+summary { padding: 7px 8px; border-radius: 6px; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+summary:hover { background: var(--hover); }
+summary span { color: var(--muted); font-weight: 400; }
+.row { display: flex; align-items: center; border-radius: 6px; }
+.row:hover, .row:focus-within { background: var(--hover); }
+.row a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 8px; color: inherit; text-decoration: none; }
+details .row a { padding-left: 20px; }
+.row img { width: 16px; height: 16px; flex: none; }
+.text { min-width: 0; }
+.text div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.host { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+.tools { display: none; padding-right: 4px; }
+.row:hover .tools, .row:focus-within .tools { display: flex; }
+.tools button { border: 0; background: none; padding: 5px 6px; font-size: 12px; color: var(--muted); }
+.tools button:hover { color: var(--text); background: var(--line); }
+
+dialog { width: calc(100% - 24px); max-width: 400px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
+dialog::backdrop { background: rgb(0 0 0 / .4); }
+label { display: block; margin-bottom: 10px; color: var(--muted); }
+label input, label select { margin-top: 3px; color: var(--text); }
+.hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+.error { color: var(--danger); margin: 0 0 10px; overflow-wrap: anywhere; }
+.error:empty, #importResult:empty { display: none; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+#trashList { max-height: 50vh; overflow-y: auto; margin-bottom: 12px; }
+#trashList .row .text { flex: 1; padding: 6px 8px; }
+
+#toast { position: fixed; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 8px; background: #0f172a; color: #fff; box-shadow: 0 4px 16px rgb(0 0 0 / .3); }
+#toast button { background: none; border: 0; color: #93c5fd; padding: 0; }

@@ -43,6 +43,7 @@
 
     const helloBtn = $("btnLockHello");
     helloBtn.disabled = status === "hello_busy";
+    $("btnLockPhone").disabled = status === "phone_busy";
 
     if (status === "error") {
       $("lockPassword").select();
@@ -71,6 +72,7 @@
         $("lockPassword").type = "password";
         $("btnLockHello").classList.toggle("hidden", !msg.helloEnabled);
         $("btnLockHello").disabled = false;
+        $("btnLockPhone").classList.toggle("hidden", !msg.phoneEnabled);
         setStatus("idle", "");
 
         setTimeout(() => $("lockPassword").focus(), 30);
@@ -95,6 +97,10 @@
 
   $("btnLockHello").addEventListener("click", () => {
     post({ action: "verifyHello" });
+  });
+
+  $("btnLockPhone").addEventListener("click", () => {
+    post({ action: "verifyPhone" });
   });
 
   $("btnCancel").addEventListener("click", () => {
